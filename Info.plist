@@ -6,8 +6,8 @@
 <key>CFBundleName</key><string>TouchGuard</string>
 <key>CFBundleDisplayName</key><string>TouchGuard 防误触</string>
 <key>CFBundlePackageType</key><string>APPL</string>
-<key>CFBundleVersion</key><string>3</string>
-<key>CFBundleShortVersionString</key><string>1.2</string>
+<key>CFBundleVersion</key><string>4</string>
+<key>CFBundleShortVersionString</key><string>1.3</string>
 <key>LSMinimumSystemVersion</key><string>13.0</string>
 <key>NSViewGestureRecognizerIsExclusive</key><false/>
 <key>LSUIElement</key><true/>

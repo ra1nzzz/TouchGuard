@@ -2,19 +2,20 @@
 
 [简体中文](README.md) · English
 
-TouchGuard is a lightweight native macOS utility that prevents accidental screen touches while keeping the display visible. It provides a single floating unlock control and leaves keyboard input available.
+TouchGuard is a native macOS utility that prevents accidental finger touches. **Version 1.3 locks the touchscreen only.** Mouse, trackpad, keyboard and a separate active pen remain unaffected.
 
 ## Features
 
-- Transparent full-screen shields for direct touch, with Quartz event filtering for ordinary mouse and trackpad input.
-- Press and hold the floating icon for two seconds, then release to unlock.
-- Relock after five minutes without touchscreen or pointer activity; tap the floating icon to relock immediately.
-- Emergency pause: **Control + Shift + U**. No Fn or Escape required.
-- Local Swift/AppKit implementation. No network requests or recording of keystrokes, touch coordinates, or pointer trails.
+- Touchscreen-only blocking through temporary exclusive access to an independent digitizer using public IOKit HID APIs; no full-screen overlay or global mouse event filter.
+- Press and hold the floating icon with a finger for two seconds, then release to unlock.
+- Mouse clicks, drags and scrolling remain available, including beneath the floating icon. Use the menu-bar lock to unlock or pause with a mouse.
+- Relock after five minutes without touchscreen activity. Mouse usage does not reset the touchscreen idle timer.
+- Emergency pause: **Control + Shift + U**, no Fn or Esc required.
+- Local-only. Touch coordinates are evaluated transiently while locked to detect the unlock gesture; unlocked monitoring reads contact state only. No keystroke or pointer tracking or network requests.
 
 ## Requirements
 
-Apple Silicon. Full direct-touch shielding requires macOS 27.3 or later; earlier macOS releases have limited, unverified compatibility with mouse and trackpad filtering. Building requires Xcode Command Line Tools with an appropriate macOS SDK.
+Apple Silicon, macOS 27.0 or later, one unrotated multi-touch display with an independent absolute-coordinate touchscreen HID device (Digitizer / Touch Screen), and permission for exclusive access. Composite mouse, keyboard, trackpad, and pen devices are excluded. If the hardware cannot be operated independently, TouchGuard fails open instead of blocking the mouse.
 
 ## Build
 
@@ -25,34 +26,31 @@ cd TouchGuard
 open TouchGuard.app
 ```
 
-The script builds and ad-hoc signs an ARM64 app without third-party dependencies. On launch, protection is paused until you enable it in the menu bar.
+Requires Xcode Command Line Tools with a suitable macOS SDK. The script builds and ad-hoc signs an ARM64 app without third-party dependencies. Launch begins in the paused state.
 
 ## Usage
 
-1. Choose **开启防误触** (Enable TouchGuard) from the menu-bar lock.
-2. Grant Accessibility permission under **System Settings → Privacy & Security**.
-3. On direct-touch devices, grant Input Monitoring if prompted for touchscreen idle detection.
-4. Hold the floating icon for two seconds and release to unlock. **Control + Shift + U** pauses protection and automatic relocking.
-5. TouchGuard relocks after five minutes of inactivity, or when you tap the floating icon while unlocked.
+1. Enable protection using the menu-bar lock.
+2. If prompted, grant Input Monitoring under System Settings → Privacy & Security and restart TouchGuard.
+3. Hold the floating icon with a finger for two seconds, then release; mouse and keyboard remain usable.
+4. You may also use the mouse to unlock in the menu bar while preserving the auto-lock timer. Five minutes without touch activity relocks the touchscreen.
+5. Press Control + Shift + U, or pause/quit using the menu bar, to release the device and disable auto-lock.
 
-Automatic relocking waits for evidence of digitizer contact on direct-touch displays to avoid relocking while touch activity cannot be reliably observed.
-
-## Tests
+## Validation and safety
 
 ```sh
 swiftc -swift-version 5 LockState.swift Tests/main.swift -o /tmp/touchguard-tests
 /tmp/touchguard-tests
+
+# Optional: briefly obtains and immediately releases touchscreen-only exclusive access.
+./TouchGuard.app/Contents/MacOS/TouchGuard --check-touch-device
 ```
 
-27 state-machine assertions cover long-press timing, premature release, dragging out of the icon, idle relocking, emergency pause, and touch-activity timing. Physical touchscreen behavior, system gestures and permission handling require validation on the target device.
-
-## Scope
-
-TouchGuard guards against accidental input; it is not an account security lock. System security screens, hardware buttons and certain system-managed gestures may bypass filtering. Protection pauses on sleep, session changes, display changes or filter failure.
+29 state-machine assertions pass. An immediate exclusive open/close was verified on the target touchscreen device. Continuous protection, physical gestures and other hardware configurations require direct testing. Sleep, session changes, display changes, device removal and filter failures cause the app to release the device and pause; process exit also releases HID resources. TouchGuard is an accidental-input guard, not an account security lock.
 
 ## Source layout
 
-- `main.swift` — menu bar, floating control, shields, event filter, emergency shortcut and digitizer activity.
-- `LockState.swift` — lock state and timers.
+- `main.swift` — menu-bar controls, floating indicator, independent HID digitizer selection and access, emergency pause.
+- `LockState.swift` — touch-only state and timers.
 - `Tests/main.swift` — state-machine checks.
-- `build.sh` and `Info.plist` — native build and app configuration.
+- `build.sh`, `Info.plist` — native build and application configuration.
